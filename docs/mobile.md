@@ -66,8 +66,9 @@ CORS_ALLOW_CUSTOM_SCHEME=openwebui
 ```
 
 For 0.14.3, leave `ENABLE_BEARER_SESSIONS=True` on the server. Password and
-LDAP sign-in use Capacitor HTTP. Access and refresh tokens stay in memory.
-Sign in again after restarting the app. Old localStorage tokens are discarded.
+LDAP sign-in use Capacitor HTTP. After the one-time sign-in on upgrade, the session is encrypted
+using Android Keystore and restored on restart for the same server. Signing
+out or switching servers clears it. Old localStorage tokens are discarded.
 
 ### OAuth (optional)
 

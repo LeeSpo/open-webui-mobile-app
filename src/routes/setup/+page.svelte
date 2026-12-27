@@ -3,9 +3,17 @@
 	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 
+	import { forgetMobileSession } from '$lib/runtime/mobile-session';
+	import { clearAccessToken } from '$lib/stores/session';
 	import Spinner from '$lib/components/common/Spinner.svelte';
 	import { applyRuntimeBaseUrl, WEBUI_BASE_URL } from '$lib/constants';
-	import { getServerBaseUrl, isNativeApp, persistServerBaseUrl, probeServer } from '$lib/runtime';
+	import {
+		getServerBaseUrl,
+		isNativeApp,
+		normalizeServerBaseUrl,
+		persistServerBaseUrl,
+		probeServer
+	} from '$lib/runtime';
 
 	const i18n = getContext('i18n');
 
@@ -53,6 +61,10 @@
 				return;
 			}
 
+			if (changing && getServerBaseUrl() !== normalizeServerBaseUrl(serverUrl)) {
+				clearAccessToken(false);
+				await forgetMobileSession();
+			}
 			const saved = persistServerBaseUrl(serverUrl);
 			applyRuntimeBaseUrl(saved);
 			probedName = result.name ?? '';

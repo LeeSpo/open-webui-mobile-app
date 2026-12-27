@@ -77,7 +77,11 @@
 		removeMachineConnection
 	} from '$lib/utils/connections';
 
-	import { renewMobileSession, signInMobile } from '$lib/runtime/mobile-session';
+	import {
+		restoreMobileSession,
+		renewMobileSession,
+		signInMobile
+	} from '$lib/runtime/mobile-session';
 	import { COMMUNITY_ORIGINS, WEBUI_API_BASE_URL, WEBUI_BASE_URL } from '$lib/constants';
 	import { bootstrapRuntime, isNativeApp, isSetupPath, needsServerSetup } from '$lib/runtime';
 	import { bestMatchingLanguage, cleanText, getUserTimezone, removeAllDetails } from '$lib/utils';
@@ -994,6 +998,8 @@
 			if (!signingOut && callback) {
 				const { base, token } = JSON.parse(callback);
 				if (base && base === WEBUI_BASE_URL && token) await signInMobile(token, null);
+			} else if (!signingOut && !needsServerSetup() && !isSetupPath(location.pathname)) {
+				await restoreMobileSession().catch(() => console.warn('Mobile session unavailable'));
 			}
 		} else if (!signingOut && !hasSession()) {
 			try {

@@ -1,3 +1,5 @@
+import { isNativeApp } from '$lib/runtime/server-config';
+import { forgetMobileSession } from '$lib/runtime/mobile-session';
 import {
 	getAccessToken,
 	clearAccessToken,
@@ -376,6 +378,7 @@ export const userSignOut = async () => {
 	const token = getAccessToken();
 	// Revoked-session 401s during sign-out must not show "Session expired".
 	clearAccessToken();
+	if (isNativeApp()) await forgetMobileSession();
 	// Stop local access even if the hosted server cannot be reached.
 	await window.tether?.signedOut();
 	let error = null;
