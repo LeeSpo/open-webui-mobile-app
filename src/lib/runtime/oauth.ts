@@ -77,7 +77,7 @@ export const applyAppAuthToken = async (url: string): Promise<boolean> => {
 		return false;
 	}
 
-	localStorage.token = token;
+	sessionStorage.setItem('owui.oauthCallback', JSON.stringify({ base: getServerBaseUrl(), token }));
 	window.location.href = '/auth';
 	return true;
 };

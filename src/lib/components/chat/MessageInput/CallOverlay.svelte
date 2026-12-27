@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getAccessToken } from '$lib/stores/session';
 	import { config, settings, voiceCall, TTSWorker } from '$lib/stores';
 	import { onMount, tick, getContext, onDestroy, createEventDispatcher } from 'svelte';
 
@@ -31,6 +32,7 @@
 	export let files;
 	export let chatId;
 	export let modelId;
+	export let chatStreaming = false;
 	export let bridge: RealtimeCall | undefined = undefined;
 
 	let model = null;
@@ -45,7 +47,6 @@
 	let camera = false;
 	let cameraStream = null;
 
-	let chatStreaming = false;
 	let rmsLevel = 0;
 	let hasStartedSpeaking = false;
 	let mediaRecorder;
@@ -259,7 +260,7 @@
 		const file = blobToFile(audioBlob, 'recording.wav');
 
 		const res = await transcribeAudio(
-			localStorage.token,
+			getAccessToken(),
 			file,
 			$settings?.audio?.stt?.language
 		).catch((error) => {
@@ -622,7 +623,7 @@
 			try {
 				// Set the emoji for the content if needed
 				if ($settings?.showEmojiInCall ?? false) {
-					const emoji = await generateEmoji(localStorage.token, modelId, content, chatId).catch(
+					const emoji = await generateEmoji(getAccessToken(), modelId, content, chatId).catch(
 						(error) => {
 							console.error(error);
 							return null;
@@ -648,7 +649,7 @@
 						audioCache.set(content, new Audio(url));
 					}
 				} else if ($config.audio.tts.engine !== '') {
-					const res = await synthesizeOpenAISpeech(localStorage.token, getVoiceId(), content).catch(
+					const res = await synthesizeOpenAISpeech(getAccessToken(), getVoiceId(), content).catch(
 						(error) => {
 							console.error(error);
 							if (!failedMessages[id]) {
@@ -754,6 +755,7 @@
 
 	const chatEventHandler = async (e) => {
 		const { id, content } = e.detail;
+		if (!currentMessageId) void chatStartHandler(e);
 		// Collect assistant sentences only for the active message ID.
 
 		if (currentMessageId === id) {
@@ -812,7 +814,14 @@
 
 	const handleKeydown = (e: KeyboardEvent) => {
 		// Only handle M key when not typing in an input/textarea
-		if (e.key === 'm' || e.key === 'M') {
+		if (
+			(e.key === 'm' || e.key === 'M') &&
+			$settings?.keyboardShortcuts !== false &&
+			!e.repeat &&
+			!e.metaKey &&
+			!e.ctrlKey &&
+			!e.altKey
+		) {
 			const target = e.target as HTMLElement;
 			if (
 				target.tagName !== 'INPUT' &&
@@ -840,6 +849,8 @@
 			return;
 		}
 		model = ($models ?? []).find((m) => m.id === modelId);
+		// Mounted mid-reply, so chat:start was missed.
+		if (chatStreaming) assistantSpeaking = true;
 
 		if ($settings.audio?.tts?.engine === 'browser-kokoro' && !$TTSWorker) {
 			try {
@@ -1116,7 +1127,7 @@
 
 					<canvas id="camera-canvas" style="display:none;" />
 
-					<div class=" absolute top-4 md:top-8 left-4">
+					<div class=" absolute top-4 md:top-8 start-4">
 						<button
 							type="button"
 							aria-label={$i18n.t('Stop camera')}

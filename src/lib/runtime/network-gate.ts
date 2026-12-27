@@ -1,3 +1,5 @@
+import { getAccessToken } from '$lib/stores/session';
+import { nativeLogin } from './mobile-session';
 import { cancelModelAvatar, resolveLocalAvatar, watchModelAvatar } from './avatars';
 import { getServerBaseUrl } from './server-config';
 
@@ -65,7 +67,7 @@ export const shouldRewritePath = (pathname: string): boolean => {
 };
 
 export const shouldAuthFetchMedia = (url: string, baseUrl: string): boolean => {
-	if (!baseUrl || !url.startsWith(baseUrl)) {
+	if (!baseUrl || !url.startsWith(baseUrl + '/')) {
 		return false;
 	}
 
@@ -145,24 +147,13 @@ export const rewriteFetchInput = (
 	return new Request(rewritten, input);
 };
 
-const readAuthToken = (): string => {
-	try {
-		if (typeof localStorage === 'undefined') {
-			return '';
-		}
-		return (localStorage.token as string) || '';
-	} catch {
-		return '';
-	}
-};
-
 export const attachServerAuth = (
 	url: string,
 	init: RequestInit | undefined,
 	baseUrl: string,
 	token: string
 ): RequestInit | undefined => {
-	if (!token || !baseUrl || !url.startsWith(baseUrl)) {
+	if (!token || !baseUrl || !url.startsWith(baseUrl + '/')) {
 		return init;
 	}
 
@@ -199,7 +190,7 @@ const installMediaSrcGate = (originalFetch: typeof fetch) => {
 		mediaGeneration.set(el, generation);
 
 		try {
-			const token = readAuthToken();
+			const token = getAccessToken();
 			const init = attachServerAuth(url, undefined, getServerBaseUrl(), token);
 			const response = await originalFetch(url, init);
 			if (mediaGeneration.get(el) !== generation) {
@@ -307,7 +298,19 @@ export const installNetworkGate = () => {
 		const baseUrl = getServerBaseUrl();
 		const rewritten = rewriteFetchInput(input, baseUrl, window.location.origin);
 		const url = resolveInputUrl(rewritten);
-		return originalFetch(rewritten, attachServerAuth(url, init, baseUrl, readAuthToken()));
+		if (baseUrl && init?.method === 'POST' && typeof init.body === 'string' && !getAccessToken()) {
+			const prefix = baseUrl + '/api/v1/auths/';
+			if (url.startsWith(prefix)) {
+				const path = url.slice(prefix.length);
+				if (
+					/^(signin|signup|ldap|mfa\/(verify|enroll\/start|enroll\/confirm|recover|replace))$/.test(
+						path
+					)
+				)
+					return nativeLogin(path, init.body);
+			}
+		}
+		return originalFetch(rewritten, attachServerAuth(url, init, baseUrl, getAccessToken()));
 	};
 
 	if (typeof window.EventSource === 'function') {

@@ -45,7 +45,7 @@ describe('getBackendConfig', () => {
 		expect(init.headers.Authorization).toBe('Bearer session-token');
 	});
 
-	it('falls back to localStorage.token when no argument is passed', async () => {
+	it('ignores obsolete localStorage.token when no argument is passed', async () => {
 		localStorage.token = 'stored-token';
 		const fetchMock = vi.fn().mockResolvedValue({
 			ok: true,
@@ -57,7 +57,7 @@ describe('getBackendConfig', () => {
 		await getBackendConfig();
 
 		const [, init] = fetchMock.mock.calls[0];
-		expect(init.headers.Authorization).toBe('Bearer stored-token');
+		expect(init.headers.Authorization).toBeUndefined();
 	});
 
 	it('omits Authorization when the user is not signed in', async () => {

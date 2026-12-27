@@ -65,19 +65,15 @@ CORS_ALLOW_ORIGIN=https://your-web-domain;https://localhost
 CORS_ALLOW_CUSTOM_SCHEME=openwebui
 ```
 
-Password and LDAP login work with no server code changes.
+For 0.14.3, leave `ENABLE_BEARER_SESSIONS=True` on the server. Password and
+LDAP sign-in use Capacitor HTTP. Access and refresh tokens stay in memory.
+Sign in again after restarting the app. Old localStorage tokens are discarded.
 
 ### OAuth (optional)
 
-Set an allowlist of app-scheme callbacks, then restart the server:
-
-```
-WEBUI_APP_REDIRECT_URIS=openwebui://auth
-```
-
-The app opens `/oauth/{provider}/login?app_redirect=openwebui://auth` in a
-Custom Tab. After login the server redirects to `openwebui://auth?token=JWT`.
-If `WEBUI_APP_REDIRECT_URIS` is unset, OAuth behavior is unchanged for the web.
+The app still accepts the legacy `openwebui://auth` callback from compatible
+servers. Stock Open WebUI 0.14.3 uses browser cookies and does not issue that
+callback. Use password or LDAP login with an unmodified 0.14.3 server.
 
 ## Syncing with upstream Open WebUI
 
@@ -86,7 +82,6 @@ points:
 
 - New: `src/lib/runtime/`, `src/routes/setup/`, `android/`, `capacitor.config.ts`, `docs/mobile.md`
 - Small patches: `src/lib/constants.ts`, `src/routes/+layout.svelte`, `src/routes/auth/+page.svelte`, `src/routes/error/+page.svelte`, `src/lib/components/chat/Settings/About.svelte`, `package.json`
-- Optional server: `backend/open_webui/env.py`, `backend/open_webui/utils/oauth.py`
 - CI: keep `release-apk.yml`; leave upstream Docker/PyPI/release workflows as `.disabled`
 
 If upstream adds another `*_API_BASE_URL` in `constants.ts`, add it to

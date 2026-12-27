@@ -80,6 +80,9 @@ describe('network-gate', () => {
 			'session-token'
 		);
 		expect(thirdParty).toBeUndefined();
+		expect(
+			attachServerAuth(SERVER + '.example.org/api/config', undefined, SERVER, 'token')
+		).toBeUndefined();
 	});
 
 	it('rewrites same-origin remote URLs produced by the WebView', () => {
